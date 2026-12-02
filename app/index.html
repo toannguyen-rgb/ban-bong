@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bạn Bông">
+<meta name="theme-color" content="#fff4e6">
+<title>Bạn Bông</title>
+<style>
+  :root {
+    --bg: #fff4e6; --bg2: #ffe3c4;
+    --fur: #c98b5b; --fur-dark: #a86d42; --face: #f3d3b1;
+    --ink: #3d2b1f; --cheek: #f4a6a0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(circle at 50% 30%, var(--bg) 0%, var(--bg2) 100%);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    transition: background 1.2s ease;
+  }
+  body.night { background: radial-gradient(circle at 50% 30%, #2b3150 0%, #141729 100%); }
+  body.night #bear { filter: brightness(.55) saturate(.8); }
+  #bear { transition: filter 1.2s ease; }
+
+  #stage {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    gap: 4vmin; padding: 4vmin; flex-wrap: wrap;
+  }
+  #bear { width: min(62vmin, 520px); height: auto; cursor: pointer; transform-origin: 50% 90%; }
+  #card {
+    width: min(40vmin, 340px); aspect-ratio: 1; border-radius: 12%;
+    background: #fff; box-shadow: 0 2vmin 5vmin rgba(120, 70, 30, .18);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: min(18vmin, 150px); line-height: 1.1; cursor: pointer;
+    border: 2vmin solid transparent; transition: transform .4s, opacity .4s, border-color .4s;
+    word-break: break-all; padding: 3vmin;
+  }
+  #card.hidden { opacity: 0; transform: scale(.6); pointer-events: none; }
+  #card.pop { animation: pop .45s ease; }
+  @keyframes pop { 0% { transform: scale(.7) } 60% { transform: scale(1.08) } 100% { transform: scale(1) } }
+
+  /* nhân vật */
+  .bear-body { transition: transform .3s; }
+  #eyes { transform-origin: 50% 46%; transform-box: view-box; animation: blink 4.5s infinite; }
+  @keyframes blink { 0%, 94%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+  #mouth-open { display: none; }
+  .talking #mouth-open { display: inline; animation: talk .28s infinite alternate; transform-origin: 260px 290px; transform-box: view-box; }
+  .talking #mouth-closed { display: none; }
+  @keyframes talk { from { transform: scaleY(.35) } to { transform: scaleY(1) } }
+  #arm-r, #arm-l { transform-box: view-box; }
+  #arm-r { transform-origin: 360px 390px; }
+  #arm-l { transform-origin: 160px 390px; }
+  .wave #arm-r { animation: wave .5s 4 alternate ease-in-out; }
+  @keyframes wave { from { transform: rotate(0) } to { transform: rotate(-70deg) } }
+  .clap #arm-r { animation: clapR .25s 6 alternate; }
+  .clap #arm-l { animation: clapL .25s 6 alternate; }
+  @keyframes clapR { to { transform: rotate(-45deg) } }
+  @keyframes clapL { to { transform: rotate(45deg) } }
+  .jump { animation: jump .5s 3 ease-in-out; }
+  @keyframes jump { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8%) } }
+  .nod { animation: nod .45s 3 ease-in-out; }
+  @keyframes nod { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(6deg) } }
+  .giggle { animation: giggle .3s 2; }
+  @keyframes giggle { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-4deg) } 75% { transform: rotate(4deg) } }
+
+  #eyes-sleep, #zzz { display: none; }
+  .asleep #eyes { display: none; }
+  .asleep #eyes-sleep, .asleep #zzz { display: inline; }
+  .asleep { animation: breathe 3s infinite ease-in-out; }
+  @keyframes breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.025) } }
+  #zzz text { animation: float 3s infinite ease-in-out; fill: #8a7bd1; font-weight: 700; }
+  #zzz text:nth-child(2) { animation-delay: 1s } #zzz text:nth-child(3) { animation-delay: 2s }
+  @keyframes float { 0% { opacity: 0; transform: translateY(10px) } 40% { opacity: 1 } 100% { opacity: 0; transform: translateY(-30px) } }
+
+  /* gợi ý chạm khi đang ngủ */
+  #tapHint {
+    position: absolute; bottom: 7vmin; left: 50%; transform: translateX(-50%);
+    font-size: 12vmin; animation: bob 1.4s infinite ease-in-out; pointer-events: none;
+  }
+  #tapHint.hidden { display: none; }
+  @keyframes bob { 0%, 100% { transform: translate(-50%, 0) } 50% { transform: translate(-50%, -3vmin) } }
+
+  /* góc bố mẹ: giữ 3 giây */
+  #parentCorner {
+    position: absolute; top: 0; right: 0; width: 90px; height: 90px; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #parentCorner .ring {
+    width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(0,0,0,.08);
+    background: conic-gradient(rgba(0,0,0,.25) var(--p, 0%), transparent 0);
+  }
+  body.night #parentCorner .ring { border-color: rgba(255,255,255,.12); background: conic-gradient(rgba(255,255,255,.4) var(--p, 0%), transparent 0); }
+
+  #parent {
+    position: absolute; inset: 0; z-index: 10; background: rgba(20, 20, 30, .55);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  #parent.hidden { display: none; }
+  #parent form {
+    background: #fff; border-radius: 20px; padding: 24px; width: min(420px, 100%);
+    display: grid; gap: 14px; font-size: 18px; color: #222;
+  }
+  #parent h2 { margin: 0 0 4px; font-size: 22px; }
+  #parent label { display: grid; gap: 6px; }
+  #parent input, #parent select { font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ccc; }
+  #parent .row { display: flex; gap: 10px; }
+  #parent button { flex: 1; font-size: 18px; padding: 12px; border-radius: 12px; border: 0; background: #c98b5b; color: #fff; font-weight: 600; }
+  #parent button.ghost { background: #eee; color: #333; }
+  #parent .note { font-size: 14px; color: #666; margin: 0; }
+  #parent .stat { font-size: 15px; color: #444; margin: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="bear" class="asleep" viewBox="0 0 520 560" aria-label="Bạn Bông">
+    <g class="bear-body">
+      <!-- tay -->
+      <g id="arm-l"><ellipse cx="120" cy="430" rx="42" ry="70" transform="rotate(25 120 430)" fill="var(--fur)"/></g>
+      <g id="arm-r"><ellipse cx="400" cy="430" rx="42" ry="70" transform="rotate(-25 400 430)" fill="var(--fur)"/></g>
+      <!-- thân -->
+      <ellipse cx="260" cy="455" rx="140" ry="105" fill="var(--fur)"/>
+      <ellipse cx="260" cy="470" rx="85" ry="68" fill="var(--face)"/>
+      <!-- tai -->
+      <circle cx="140" cy="110" r="58" fill="var(--fur)"/><circle cx="140" cy="110" r="32" fill="var(--face)"/>
+      <circle cx="380" cy="110" r="58" fill="var(--fur)"/><circle cx="380" cy="110" r="32" fill="var(--face)"/>
+      <!-- đầu -->
+      <circle cx="260" cy="230" r="165" fill="var(--fur)"/>
+      <ellipse cx="260" cy="285" rx="88" ry="70" fill="var(--face)"/>
+      <!-- má -->
+      <ellipse cx="160" cy="275" rx="26" ry="16" fill="var(--cheek)" opacity=".7"/>
+      <ellipse cx="360" cy="275" rx="26" ry="16" fill="var(--cheek)" opacity=".7"/>
+      <!-- mắt -->
+      <g id="eyes">
+        <ellipse cx="200" cy="215" rx="19" ry="24" fill="var(--ink)"/><circle cx="206" cy="206" r="7" fill="#fff"/>
+        <ellipse cx="320" cy="215" rx="19" ry="24" fill="var(--ink)"/><circle cx="326" cy="206" r="7" fill="#fff"/>
+      </g>
+      <g id="eyes-sleep" stroke="var(--ink)" stroke-width="7" fill="none" stroke-linecap="round">
+        <path d="M180 220 Q200 236 220 220"/><path d="M300 220 Q320 236 340 220"/>
+      </g>
+      <!-- mũi, miệng -->
+      <ellipse cx="260" cy="262" rx="24" ry="17" fill="var(--ink)"/>
+      <g id="mouth-closed" stroke="var(--ink)" stroke-width="6" fill="none" stroke-linecap="round">
+        <path d="M260 279 v10"/><path d="M230 292 Q245 308 260 289 Q275 308 290 292"/>
+      </g>
+      <ellipse id="mouth-open" cx="260" cy="300" rx="20" ry="18" fill="#7a2d2d"/>
+    </g>
+    <g id="zzz" font-size="44" font-family="sans-serif">
+      <text x="400" y="80">z</text><text x="430" y="50">z</text><text x="460" y="20">z</text>
+    </g>
+  </svg>
+  <div id="card" class="hidden"></div>
+</div>
+<div id="tapHint">👆</div>
+<div id="parentCorner"><div class="ring"></div></div>
+
+<div id="parent" class="hidden">
+  <form id="parentForm">
+    <h2>Góc bố mẹ</h2>
+    <label>Tên gọi của con
+      <input id="childName" maxlength="20" placeholder="ví dụ: Bin, Na, Su">
+    </label>
+    <label>Mỗi lần chơi
+      <select id="minutes">
+        <option value="1">1 phút (thử)</option>
+        <option value="3">3 phút</option>
+        <option value="5">5 phút</option>
+        <option value="10">10 phút</option>
+      </select>
+    </label>
+    <p class="stat" id="todayStat"></p>
+    <p class="note" id="voiceNote"></p>
+    <div class="row">
+      <button type="button" class="ghost" id="closeParent">Đóng</button>
+      <button type="submit">Lưu &amp; mở khóa</button>
+    </div>
+  </form>
+</div>
+
+<script src="activities.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
