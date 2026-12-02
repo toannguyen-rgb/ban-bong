@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Test: giọng nạp chậm</title></head>
+<body>
+<!-- Giả lập iPad: lúc tải trang chưa có giọng nào, và không bắn sự kiện voiceschanged. -->
+<script>
+  window.__spoken = [];
+  const realGetVoices = speechSynthesis.getVoices.bind(speechSynthesis);
+  let ready = false;
+  // ?never → giọng không bao giờ nạp
+  if (!/never/.test(location.search)) setTimeout(() => { ready = true; }, 1500);
+  speechSynthesis.getVoices = () => ready ? realGetVoices() : [];
+  Object.defineProperty(speechSynthesis, 'onvoiceschanged', { set() {}, get() { return null; } });
+  const realSpeak = speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak = (u) => { window.__spoken.push({ text: u.text, lang: u.lang, voice: u.voice && u.voice.name }); realSpeak(u); };
+</script>
+<div id="stage"><svg id="bear"></svg><div id="card"></div></div>
+<div id="tapHint"></div>
+<div id="parentCorner"><div class="ring"></div></div>
+<div id="parent" class="hidden"><form id="parentForm">
+  <input id="childName"><select id="minutes"><option value="5">5</option></select>
+  <p id="todayStat"></p><p id="voiceNote"></p>
+  <button type="button" id="testVoice"></button>
+  <button type="button" id="closeParent"></button><button type="submit"></button>
+</form></div>
+<script src="activities.js"></script>
+<script src="app.js"></script>
+</body></html>

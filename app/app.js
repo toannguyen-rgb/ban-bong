@@ -32,11 +32,15 @@
       const finish = () => { if (done) return; done = true; bear.classList.remove('talking'); resolve(); };
       bear.classList.add('talking');
       setTimeout(finish, est);
-      if (!window.speechSynthesis || !voice) return; // không có giọng: chỉ hoạt hình
+      if (!window.speechSynthesis) return; // trình duyệt không hỗ trợ: chỉ hoạt hình
+      if (!voice) pickVoice(); // iPad thường nạp danh sách giọng muộn
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.voice = voice; u.lang = voice.lang; u.rate = 0.85; u.pitch = 1.25;
+        // Không có đối tượng giọng vẫn đọc: để máy tự chọn giọng tiếng Việt mặc định.
+        if (voice) u.voice = voice;
+        u.lang = voice ? voice.lang : 'vi-VN';
+        u.rate = 0.85; u.pitch = 1.25;
         u.onend = finish; u.onerror = finish;
         speechSynthesis.speak(u);
       } catch { /* bỏ qua, hẹn giờ sẽ kết thúc */ }
@@ -188,11 +192,31 @@
     $('minutes').value = String(s.minutes);
     const mins = Math.round((store.get('log', {})[today()] || 0) / 60000);
     $('todayStat').textContent = `Hôm nay con đã chơi khoảng ${mins} phút.`;
-    $('voiceNote').textContent = voice
-      ? `Giọng đọc: ${voice.name}.`
-      : 'Chưa tìm thấy giọng tiếng Việt. Trên iPad: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt, tải giọng Linh.';
+    showVoiceNote();
     $('parent').classList.remove('hidden');
   }
+  function showVoiceNote(extra) {
+    pickVoice();
+    const n = window.speechSynthesis ? speechSynthesis.getVoices().length : 0;
+    $('voiceNote').textContent = (voice
+      ? `Giọng đọc: ${voice.name} (máy có ${n} giọng).`
+      : `Chưa thấy giọng tiếng Việt (máy có ${n} giọng). Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải giọng Linh.`)
+      + (extra ? ' ' + extra : '');
+  }
+  // Nút thử tiếng: đọc một câu và báo kết quả, để bố mẹ biết lỗi nằm ở đâu.
+  // (kiểm tra tồn tại: iPad có thể còn giữ index.html cũ trong bộ nhớ đệm)
+  if ($('testVoice')) $('testVoice').addEventListener('click', () => {
+    if (!window.speechSynthesis) { showVoiceNote('Trình duyệt này không hỗ trợ đọc.'); return; }
+    pickVoice();
+    let started = false;
+    const u = new SpeechSynthesisUtterance('Xin chào, Bông đây!');
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : 'vi-VN';
+    u.onstart = () => { started = true; showVoiceNote('Đang đọc… Nếu vẫn không nghe thấy: tắt chế độ Im lặng và tăng âm lượng.'); };
+    u.onerror = (e) => showVoiceNote('Lỗi đọc: ' + (e.error || 'không rõ') + '.');
+    try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { showVoiceNote('Lỗi: ' + e.message); }
+    setTimeout(() => { if (!started) showVoiceNote('Máy chưa bắt đầu đọc. Thử tắt hẳn app rồi mở lại.'); }, 3000);
+  });
   function closeParent() {
     $('parent').classList.add('hidden');
     if (store.get('locked', false)) setLocked(); else setAsleep();

@@ -109,7 +109,8 @@
   }
   #parent h2 { margin: 0 0 4px; font-size: 22px; }
   #parent label { display: grid; gap: 6px; }
-  #parent input, #parent select { font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ccc; }
+  #parent label, #parent .row > * { min-width: 0; }
+  #parent input, #parent select { width: 100%; min-width: 0; font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ccc; }
   #parent .row { display: flex; gap: 10px; }
   #parent button { flex: 1; font-size: 18px; padding: 12px; border-radius: 12px; border: 0; background: #c98b5b; color: #fff; font-weight: 600; }
   #parent button.ghost { background: #eee; color: #333; }
@@ -175,6 +176,7 @@
       </select>
     </label>
     <p class="stat" id="todayStat"></p>
+    <button type="button" class="ghost" id="testVoice">🔊 Thử tiếng</button>
     <p class="note" id="voiceNote"></p>
     <div class="row">
       <button type="button" class="ghost" id="closeParent">Đóng</button>
